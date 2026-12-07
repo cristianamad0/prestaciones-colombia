@@ -1,0 +1,25 @@
+# prestaciones-colombia
+
+> Java 17+ library, no dependencies. Colombian social benefits and final settlement ("liquidación"): cesantías, interest on cesantías, prima de servicios, vacation pay, dismissal compensation (art. 64 CST) and monthly provisions. Maven: `io.github.cristianamad0:prestaciones-colombia:0.1.0`. Package `io.github.cristianamad0.prestaciones`. Amounts are `BigDecimal` with at most two decimals; results are whole pesos rounded half up once per item.
+
+## API
+
+- `Settlement.builder(hireDate, endDate, monthlySalary)` → builder; options: `averageVariablePay`, `averageVariablePayForVacation`, `integralSalary()`, `transportAllowance`, `unpaidLeave(from, to)` (repeatable), `vacationDaysTaken` / `pendingVacationDays`, `unpaidSalarySince`, `severanceFrom`, `serviceBonusFrom`, `dismissedWithoutJustCause(Contract)`, `wageParameters`; then `calculate()`.
+- `Settlement` → `items()` (`SettlementItem`: concept, from, to, days, base, amount, detail), `amount(Concept)`, `item(Concept)`, `total()`, `monthlyTransportAllowance()`, `toString()` (Spanish table).
+- `Concept`: UNPAID_SALARY, UNPAID_TRANSPORT_ALLOWANCE, SEVERANCE (cesantías), SEVERANCE_INTEREST, SERVICE_BONUS (prima), VACATION, DISMISSAL_COMPENSATION; `label()` gives the Spanish name.
+- `SocialBenefits.severance(base, days)` = base × days / 360; `severanceInterest(severance, days)` = × days × 12 % / 360; `serviceBonus(base, days)` = base × days / 360; `vacationPay(salary, workedDays[, daysTaken])` = salary × (workedDays / 24 − taken) / 30; `pendingVacationPay(salary, days)`; `forDays(monthly, days)` = monthly / 30 × days.
+- `DismissalCompensation.calculate(Contract, hireDate, endDate, monthlySalary[, WageParameters])` → rule, serviceDays, days, amount. Indefinite: < 10 SMMLV 30 days + 20/year; ≥ 10 SMMLV 20 + 15/year; hired ≤ 1992-12-27: 45 + 40/year (Ley 789 transition). Fixed term: days left. Work or labor: days left, min 15.
+- `Contract.indefinite()`, `Contract.fixedTerm(agreedEnd)`, `Contract.workOrLabor(remainingDays)`.
+- `Provisions.monthly(salary, year)` / `monthly(salary, variable, transport)` / `integralSalary(salary)` → severance 1/12, interest 1 %, prima 1/12, vacation 1/24.
+- `Days360.between(start, end)` → inclusive days with 30-day months (day 31 = 30; last day of February = 30). `Days360.overlap(...)`.
+- `WageParameters.of(year)` (2018–2026) → minimumWage, transportAllowance, `transportAllowanceLimit()` (2 SMMLV, inclusive), `tenMinimumWages()`, `integralSalaryMinimum()` (13 SMMLV). Unknown year → `IllegalArgumentException`; pass `new WageParameters(year, min, transport)`.
+
+## Rules
+
+- Transport allowance goes into the base of cesantías and prima when the fixed salary ≤ 2 SMMLV of the end year; never into vacations or compensation.
+- Unpaid leave days are subtracted from each period they overlap, once.
+- Integral salary: no cesantías, interest, prima or transport allowance.
+
+## Docs
+
+- [README](https://github.com/cristianamad0/prestaciones-colombia/blob/main/README.md)

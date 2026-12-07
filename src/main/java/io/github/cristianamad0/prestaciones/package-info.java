@@ -1,0 +1,22 @@
+/**
+ * Colombian social benefits ("prestaciones sociales") and the final settlement of an employment
+ * contract ("liquidación").
+ *
+ * <ul>
+ *   <li>{@link io.github.cristianamad0.prestaciones.Settlement}: the whole settlement of a contract,
+ *       with periods, bases and formulas worked out.
+ *   <li>{@link io.github.cristianamad0.prestaciones.SocialBenefits}: each formula on its own
+ *       (cesantías, interest, prima, vacations).
+ *   <li>{@link io.github.cristianamad0.prestaciones.DismissalCompensation}: compensation for
+ *       dismissal without just cause (art. 64 CST).
+ *   <li>{@link io.github.cristianamad0.prestaciones.Provisions}: what an employer sets aside each
+ *       month.
+ *   <li>{@link io.github.cristianamad0.prestaciones.Days360}: days with 30-day months.
+ *   <li>{@link io.github.cristianamad0.prestaciones.WageParameters}: minimum wage and transport
+ *       allowance by year.
+ * </ul>
+ *
+ * <p>This library computes amounts; it is not legal advice. Check special cases with a labor
+ * professional.
+ */
+package io.github.cristianamad0.prestaciones;
