@@ -1,6 +1,6 @@
 /**
- * Colombian social benefits ("prestaciones sociales") and the final settlement of an employment
- * contract ("liquidación").
+ * Colombian social benefits ("prestaciones sociales"), the final settlement of an employment
+ * contract ("liquidación") and the monthly contributions to social security ("aportes").
  *
  * <ul>
  *   <li>{@link io.github.cristianamad0.prestaciones.Settlement}: the whole settlement of a contract,
@@ -11,6 +11,9 @@
  *       dismissal without just cause (art. 64 CST).
  *   <li>{@link io.github.cristianamad0.prestaciones.Provisions}: what an employer sets aside each
  *       month.
+ *   <li>{@link io.github.cristianamad0.prestaciones.Contributions}: the monthly social security and
+ *       payroll contributions (health, pensions, solidarity fund, ARL, family compensation fund,
+ *       ICBF, SENA), as they go into PILA.
  *   <li>{@link io.github.cristianamad0.prestaciones.Days360}: days with 30-day months.
  *   <li>{@link io.github.cristianamad0.prestaciones.WageParameters}: minimum wage and transport
  *       allowance by year.

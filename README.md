@@ -2,13 +2,14 @@
 
 [![CI](https://github.com/cristianamad0/prestaciones-colombia/actions/workflows/ci.yml/badge.svg)](https://github.com/cristianamad0/prestaciones-colombia/actions/workflows/ci.yml) [![Maven Central](https://img.shields.io/maven-central/v/io.github.cristianamad0/prestaciones-colombia)](https://central.sonatype.com/artifact/io.github.cristianamad0/prestaciones-colombia)
 
-**Prestaciones sociales** y **liquidación del contrato de trabajo** en Colombia para Java 17+, **sin dependencias**: cesantías, intereses sobre cesantías, prima de servicios, vacaciones, indemnización por despido sin justa causa (art. 64 CST) y provisiones mensuales.
+**Prestaciones sociales**, **liquidación del contrato de trabajo** y **aportes a seguridad social** en Colombia para Java 17+, **sin dependencias**: cesantías, intereses sobre cesantías, prima de servicios, vacaciones, indemnización por despido sin justa causa (art. 64 CST), provisiones mensuales y aportes de la PILA (salud, pensión, Fondo de Solidaridad, ARL, caja, ICBF y SENA).
 
 - Cuenta los días como la nómina colombiana: meses de 30 días y años de 360, con febrero completo de 30.
 - Trae el salario mínimo y el auxilio de transporte de 2018 a 2026, y decide solo si el auxilio entra en la base.
 - Descuenta licencias no remuneradas y suspensiones de cada periodo.
 - Calcula con aritmética exacta y redondea al peso una sola vez, al final de cada concepto.
 - Cada línea de la liquidación dice cómo se calculó (`2.000.000 × 255 / 360`), para revisarla o mostrarla.
+- Los aportes separan lo que paga el trabajador de lo que paga el empleador y redondean como la PILA.
 
 ## Instalación
 
@@ -16,11 +17,11 @@
 <dependency>
   <groupId>io.github.cristianamad0</groupId>
   <artifactId>prestaciones-colombia</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("io.github.cristianamad0:prestaciones-colombia:0.1.0")`
+Gradle: `implementation("io.github.cristianamad0:prestaciones-colombia:0.2.0")`
 
 ## Liquidación completa
 
@@ -67,6 +68,68 @@ Cada concepto también está en `liquidacion.items()` con su periodo, días, bas
 | `severanceFrom(fecha)` / `serviceBonusFrom(fecha)` | Desde cuándo están pendientes las cesantías o la prima, si no es el 1 de enero o el inicio del semestre. |
 | `dismissedWithoutJustCause(contrato)` | Agrega la indemnización: `Contract.indefinite()`, `Contract.fixedTerm(finPactado)` o `Contract.workOrLabor(díasQueFaltaban)`. |
 | `wageParameters(...)` | Salario mínimo y auxilio de un año que esta versión todavía no trae. |
+
+## Aportes a seguridad social y parafiscales
+
+Lo que se paga cada mes en la PILA por un trabajador, separado entre trabajador y empleador. Con salario mínimo de 2026, en una empresa exonerada por el art. 114-1 del Estatuto Tributario:
+
+```java
+Contributions aportes = Contributions.builder(new BigDecimal("1750905"), YearMonth.of(2026, 9))
+    .exemptEmployer()
+    .calculate();
+
+aportes.worker();   // 140072: se descuenta del pago
+aportes.employer(); // 289528
+aportes.total();    // 429600: lo que va en la PILA
+System.out.print(aportes);
+```
+
+```
+Aportes de 2026-09 (30 días)
+IBC salud, pensión y ARL: 1.750.905
+Base de parafiscales: 1.750.905
+                                  Trabajador    Empleador        Total
+Salud                                 70.036           64       70.100   1.750.905 × 4 %; el empleador no paga su 8,5 % (art. 114-1 ET)
+Pensión                               70.036      210.164      280.200   1.750.905 × 16 % (12 % empleador, 4 % trabajador)
+Riesgos laborales (ARL)                    0        9.200        9.200   1.750.905 × 0,522 % (clase I)
+Caja de compensación familiar              0       70.100       70.100   1.750.905 × 4 %
+Total                                140.072      289.528      429.600
+```
+
+Cada línea también está en `aportes.items()` con su base, tarifas, valores y detalle.
+
+### Opciones del builder
+
+| Método | Para qué |
+|---|---|
+| `days(días)` | Días pagados en el mes, de 1 a 30, si el trabajador entró o salió ese mes. Febrero también cuenta 30. |
+| `variablePay(monto)` | Horas extra, recargos y comisiones pagados en el mes. Entran completos en las dos bases. |
+| `nonSalaryPayments(monto)` | Pagos pactados como no salariales que remuneran el trabajo. Lo que pase del 40 % de la remuneración total entra en el IBC de salud, pensión y ARL. |
+| `integralSalary()` | Salario integral: las dos bases son el 70 %. Exige al menos 13 SMMLV. |
+| `riskClass(clase)` / `occupationalRiskRate(%)` | Clase de riesgo de la ARL (I por defecto), o la tarifa exacta si la ARL te cobra otra dentro del rango de la clase. |
+| `exemptEmployer()` | Exoneración del art. 114-1 ET: sin el 8,5 % de salud del empleador, ICBF ni SENA para quien gana menos de 10 SMMLV. Aplica a sociedades y personas jurídicas declarantes de renta, y a personas naturales con dos o más trabajadores. |
+| `pensioner()` | Trabajador ya pensionado: sin pensión ni Fondo de Solidaridad. |
+| `wageParameters(...)` | Salario mínimo de un año que esta versión todavía no trae. |
+
+### Reglas de los aportes
+
+| Concepto | Tarifa | Quién paga | Base |
+|---|---|---|---|
+| Salud (Ley 100, art. 204) | 12,5 % | 8,5 % empleador, 4 % trabajador | IBC |
+| Pensión (Ley 100, art. 20) | 16 % | 12 % empleador, 4 % trabajador | IBC |
+| Fondo de Solidaridad Pensional (Ley 100, art. 27) | 1 % desde 4 SMMLV; 1,2 % desde 16; 1,4 % desde 17; 1,6 % desde 18; 1,8 % de 19 a 20; 2 % por encima de 20 | Trabajador | IBC |
+| Riesgos laborales (Decreto 1772 de 1994) | 0,522 % a 6,96 % según la clase | Empleador | IBC |
+| Caja de compensación familiar | 4 % | Empleador | Base de parafiscales |
+| ICBF | 3 % | Empleador | Base de parafiscales |
+| SENA | 2 % | Empleador | Base de parafiscales |
+
+- **IBC de salud, pensión y ARL**: el salario de los días pagados más lo variable del mes, más lo que los pagos no salariales superen del 40 % de la remuneración total (Ley 1393 de 2010, art. 30). No puede ser menor que un salario mínimo proporcional a los días ni mayor que 25 SMMLV.
+- **Base de parafiscales**: el salario pagado en el mes, sin la regla del 40 % y sin tope.
+- **Fondo de Solidaridad**: la mitad del 1 % va a la subcuenta de solidaridad y el resto, con el adicional desde 16 SMMLV, a la de subsistencia. En un mes incompleto se mira el ingreso mensual: el IBC llevado a 30 días.
+- **Auxilio de transporte**: no entra en ninguna base.
+- **Redondeo**: el IBC sube al peso siguiente y cada aporte al múltiplo de 100 siguiente, como exige la PILA (Decreto 780 de 2016, art. 3.2.1.5). Al trabajador se le descuenta su porcentaje exacto, redondeado al peso; la diferencia la paga el empleador.
+
+La reforma pensional (Ley 2381 de 2024) empieza el 1 de abril de 2027 y cambia los aportes al Fondo de Solidaridad. Esta versión rechaza los periodos desde esa fecha hasta que la librería se actualice.
 
 ## Cada fórmula por separado
 
@@ -124,7 +187,8 @@ Cada diciembre sale el decreto del año siguiente y una versión nueva de la lib
 
 - Esto calcula valores; no es asesoría legal. Casos especiales (tiempo parcial, servicio doméstico por días, convenciones o pactos por encima de la ley, cesantías de años anteriores sin consignar) necesitan revisión de un profesional laboral.
 - Si el salario cambió en los últimos tres meses, el art. 253 CST pide el promedio del periodo: pásalo como salario.
-- No calcula aportes a seguridad social, retención en la fuente ni la sanción moratoria del art. 65.
+- No calcula retención en la fuente ni la sanción moratoria del art. 65.
+- Los aportes son los de un mes normal de un trabajador dependiente. No cubren cotización por semanas o días de tiempo parcial, aprendices, independientes ni novedades del mes (incapacidades, licencias, vacaciones), que cambian la base de algunos subsistemas.
 
 ## Proyectos relacionados
 
@@ -134,7 +198,7 @@ Cada diciembre sale el decreto del año siguiente y una versión nueva de la lib
 
 ## Contribuir
 
-Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: aportes a seguridad social y parafiscales, retención en la fuente sobre la indemnización, cesantías del régimen retroactivo.
+Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: novedades de la PILA (incapacidades, licencias, vacaciones), retención en la fuente sobre la indemnización, cesantías del régimen retroactivo.
 
 ## Licencia
 
@@ -144,4 +208,4 @@ Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: aportes a seguridad social y par
 
 ## English
 
-Colombian social benefits and final settlement for Java 17+, with no dependencies: cesantías (severance pay), their 12 % interest, prima de servicios (service bonus), vacation pay, compensation for dismissal without just cause (art. 64 of the Labor Code) and monthly provisions. Days are counted with 30-day months; the minimum wage and transport allowance of 2018 to 2026 are included. Start with `Settlement.builder(hireDate, endDate, monthlySalary)`; each item explains its formula.
+Colombian social benefits, final settlement and monthly social security contributions for Java 17+, with no dependencies: cesantías (severance pay), their 12 % interest, prima de servicios (service bonus), vacation pay, compensation for dismissal without just cause (art. 64 of the Labor Code), monthly provisions, and the PILA contributions (health, pensions, solidarity fund, occupational risk, family compensation fund, ICBF, SENA) split between worker and employer. For contributions, start with `Contributions.builder(monthlySalary, YearMonth)`. Days are counted with 30-day months; the minimum wage and transport allowance of 2018 to 2026 are included. Start with `Settlement.builder(hireDate, endDate, monthlySalary)`; each item explains its formula.
