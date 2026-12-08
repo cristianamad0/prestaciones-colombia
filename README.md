@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/cristianamad0/prestaciones-colombia/actions/workflows/ci.yml/badge.svg)](https://github.com/cristianamad0/prestaciones-colombia/actions/workflows/ci.yml) [![Maven Central](https://img.shields.io/maven-central/v/io.github.cristianamad0/prestaciones-colombia)](https://central.sonatype.com/artifact/io.github.cristianamad0/prestaciones-colombia)
 
-**Prestaciones sociales**, **liquidación del contrato de trabajo** y **aportes a seguridad social** en Colombia para Java 17+, **sin dependencias**: cesantías, intereses sobre cesantías, prima de servicios, vacaciones, indemnización por despido sin justa causa (art. 64 CST), provisiones mensuales y aportes de la PILA (salud, pensión, Fondo de Solidaridad, ARL, caja, ICBF y SENA).
+**Prestaciones sociales**, **liquidación del contrato de trabajo**, **aportes a seguridad social** y **retención en la fuente por salarios** en Colombia para Java 17+, **sin dependencias**: cesantías, intereses sobre cesantías, prima de servicios, vacaciones, indemnización por despido sin justa causa (art. 64 CST), provisiones mensuales, aportes de la PILA (salud, pensión, Fondo de Solidaridad, ARL, caja, ICBF y SENA) y retención con el procedimiento 1.
 
 - Cuenta los días como la nómina colombiana: meses de 30 días y años de 360, con febrero completo de 30.
 - Trae el salario mínimo y el auxilio de transporte de 2018 a 2026, y decide solo si el auxilio entra en la base.
@@ -10,6 +10,7 @@
 - Calcula con aritmética exacta y redondea al peso una sola vez, al final de cada concepto.
 - Cada línea de la liquidación dice cómo se calculó (`2.000.000 × 255 / 360`), para revisarla o mostrarla.
 - Los aportes separan lo que paga el trabajador de lo que paga el empleador y redondean como la PILA.
+- La retención depura la base paso a paso, con cada tope en UVT, y cita la norma de cada regla.
 
 ## Instalación
 
@@ -17,11 +18,11 @@
 <dependency>
   <groupId>io.github.cristianamad0</groupId>
   <artifactId>prestaciones-colombia</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
-Gradle: `implementation("io.github.cristianamad0:prestaciones-colombia:0.2.0")`
+Gradle: `implementation("io.github.cristianamad0:prestaciones-colombia:0.3.0")`
 
 ## Liquidación completa
 
@@ -131,6 +132,86 @@ Cada línea también está en `aportes.items()` con su base, tarifas, valores y 
 
 La reforma pensional (Ley 2381 de 2024) empieza el 1 de abril de 2027 y cambia los aportes al Fondo de Solidaridad. Esta versión rechaza los periodos desde esa fecha hasta que la librería se actualice.
 
+## Retención en la fuente por salarios
+
+La retención mensual de un trabajador con el procedimiento 1 (art. 385 del Estatuto Tributario). Con un salario de 7.350.000 en 2026 y sus aportes obligatorios:
+
+```java
+Contributions aportes = Contributions.builder(new BigDecimal("7350000"), YearMonth.of(2026, 3))
+    .calculate();
+
+Withholding retencion = Withholding.builder(new BigDecimal("7350000"), YearMonth.of(2026, 3))
+    .contributions(aportes) // 661.500: salud, pensión y Fondo de Solidaridad del trabajador
+    .calculate();
+
+retencion.taxableBase(); // 5016375
+retencion.amount();      // 7761
+System.out.print(retencion);
+```
+
+```
+Retención en la fuente de 2026-03 (procedimiento 1, UVT 52.374)
+Pagos laborales                         7.350.000
+(-) Ingresos no constitutivos             661.500
+(=) Ingreso neto                        6.688.500
+(-) Deducciones art. 387                        0
+(-) Pensiones voluntarias y AFC                 0
+(-) Renta exenta del 25 %               1.672.125
+(=) Base gravable                       5.016.375
+Base en UVT                                 95,78
+Retención                                   7.761
+```
+
+### Opciones del builder
+
+| Método | Para qué |
+|---|---|
+| `mandatoryContributions(monto)` / `contributions(aportes)` | Aportes obligatorios del trabajador a salud, pensión y Fondo de Solidaridad. |
+| `voluntaryPensionContributions(monto)` | Aportes voluntarios al fondo obligatorio (RAIS). |
+| `housingInterest(monto)` | Intereses del crédito o leasing de vivienda pagados en el mes. |
+| `dependent()` | El trabajador certificó al menos un dependiente. |
+| `prepaidHealth(monto)` | Medicina prepagada o seguro de salud pagado en el mes. |
+| `voluntarySavings(monto)` | Fondos de pensiones voluntarias, cuentas AFC y AVC. |
+| `yearToDate(usado)` | Usa los topes anuales como cupo del año, descontando lo que usaron los meses anteriores. |
+| `fortyPercentLimitOnly()` | Aplica solo el límite del 40 %, sin las 1.340 UVT, como lo lee la DIAN. |
+
+### Reglas de la retención
+
+| Paso | Regla | Norma |
+|---|---|---|
+| Ingresos no constitutivos | Aportes obligatorios del trabajador a salud, pensión y Fondo de Solidaridad. Aportes voluntarios al RAIS hasta el 25 % del ingreso laboral y 2.500 UVT al año. | Arts. 55 y 56 ET |
+| Dependientes | 10 % de los pagos laborales brutos, hasta 32 UVT al mes. Es una sola deducción, sin importar cuántos dependientes haya. | Art. 387 ET |
+| Medicina prepagada | Hasta 16 UVT al mes. | Art. 387 ET |
+| Intereses de vivienda | Hasta 100 UVT al mes. | Art. 387 ET; tope mensual del Decreto 359 de 2020 |
+| Pensiones voluntarias, AFC y AVC | Juntas, hasta el 30 % del ingreso laboral y 3.800 UVT al año. | Arts. 126-1 y 126-4 ET |
+| Renta exenta del 25 % | Sobre lo que queda después de los pasos anteriores, hasta 790 UVT al año. | Art. 206 num. 10 ET (Ley 2277 de 2022) |
+| Límite general | Deducciones y rentas exentas juntas: hasta el 40 % del ingreso neto y 1.340 UVT al año. Si se pasan, el recorte sale primero del 25 %, luego de las pensiones voluntarias y AFC y por último de las deducciones. | Art. 388 ET; art. 1.2.4.1.6 par. 3 DUR (Decreto 2231 de 2023) |
+| Tabla | 0 % hasta 95 UVT; 19 % hasta 150; 28 % + 10 UVT hasta 360; 33 % + 69 UVT hasta 640; 35 % + 162 UVT hasta 945; 37 % + 268 UVT hasta 2.300; 39 % + 770 UVT en adelante. | Art. 383 ET (Ley 2010 de 2019) y art. 1.2.4.1.17 DUR |
+| Redondeo | La retención se aproxima al peso más cercano. Antes de eso no se redondea nada. | Decreto 2026 de 1983, art. 19 |
+
+**UVT por año**: 2023, 42.412 (Resolución 001264 de 2022); 2024, 47.065 (Resolución 000187 de 2023); 2025, 49.799 (Resolución 000193 de 2024); 2026, 52.374 (Resolución 000238 de 2025). La UVT de 2027 todavía es un proyecto de la DIAN, así que esta versión rechaza 2027 hasta que salga la resolución definitiva.
+
+**Topes anuales**. La ley fija en el año el tope del 25 % (790 UVT), el límite general (1.340 UVT), los aportes voluntarios al RAIS (2.500 UVT) y las pensiones voluntarias y AFC (3.800 UVT). Por defecto cada mes recibe la doceava parte, que no necesita historial y nunca se pasa del año. Si prefieres usarlos como cupo anual, pasa lo que ya se usó con `yearToDate(...)`, empezando en enero con `Withholding.YearToDate.NONE`. Cada resultado trae en `yearToDate()` los totales actualizados para el mes siguiente:
+
+```java
+Withholding.YearToDate usado = Withholding.YearToDate.NONE;
+for (int mes = 1; mes <= 12; mes++) {
+  Withholding r = Withholding.builder(salario, YearMonth.of(2026, mes))
+      .contributions(aportesDelMes)
+      .yearToDate(usado)
+      .calculate();
+  usado = r.yearToDate();
+}
+```
+
+**El límite de 1.340 UVT**. El Decreto 2231 de 2023 lo incluyó en la depuración de la retención (art. 1.2.4.1.6 par. 3 del DUR), y la librería lo aplica por defecto. La DIAN, en cambio, dice que ese límite solo es de la declaración de renta. Así lo dice su compilación de doctrina sobre la Ley 2277 de 2022 (Concepto 011383 del 11 de junio de 2024). Si sigues esa lectura, usa `fortyPercentLimitOnly()`. Con los topes por doceavas, solo puede haber diferencia cuando el ingreso neto pasa de unas 279 UVT al mes, porque por debajo de eso el 40 % es el límite más bajo.
+
+**La tabla tiene saltos**. Una base de exactamente 150 UVT queda en la fila del 19 % (10,45 UVT), y un peso más pasa a la del 28 %, que empieza en 10 UVT. La librería aplica la tabla tal como está escrita.
+
+**Qué no cubre**: el procedimiento 2, las cesantías y sus intereses, las pensiones, la indemnización por despido, los trabajadores sin contrato laboral, la prima de servicios depurada por separado y la deducción de 72 UVT por dependiente del art. 336 ET, que solo aplica en la declaración de renta.
+
+**Reforma en trámite**. El proyecto de Ley de Rescate Económico (PL 477 de 2026 Cámara, 328 de 2026 Senado) cambiaría la tabla, el tope del 25 % y la deducción por dependientes. Esta versión aplica las normas vigentes al 8 de diciembre de 2026. Si la reforma se aprueba, una versión nueva aplicará las reglas nuevas desde su vigencia.
+
 ## Cada fórmula por separado
 
 ```java
@@ -187,7 +268,7 @@ Cada diciembre sale el decreto del año siguiente y una versión nueva de la lib
 
 - Esto calcula valores; no es asesoría legal. Casos especiales (tiempo parcial, servicio doméstico por días, convenciones o pactos por encima de la ley, cesantías de años anteriores sin consignar) necesitan revisión de un profesional laboral.
 - Si el salario cambió en los últimos tres meses, el art. 253 CST pide el promedio del periodo: pásalo como salario.
-- No calcula retención en la fuente ni la sanción moratoria del art. 65.
+- No calcula la sanción moratoria del art. 65. La retención cubre solo el procedimiento 1 sobre pagos laborales del mes.
 - Los aportes son los de un mes normal de un trabajador dependiente. No cubren cotización por semanas o días de tiempo parcial, aprendices, independientes ni novedades del mes (incapacidades, licencias, vacaciones), que cambian la base de algunos subsistemas.
 
 ## Proyectos relacionados
@@ -198,7 +279,7 @@ Cada diciembre sale el decreto del año siguiente y una versión nueva de la lib
 
 ## Contribuir
 
-Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: novedades de la PILA (incapacidades, licencias, vacaciones), retención en la fuente sobre la indemnización, cesantías del régimen retroactivo.
+Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: novedades de la PILA (incapacidades, licencias, vacaciones), retención en la fuente sobre la indemnización y por el procedimiento 2, cesantías del régimen retroactivo.
 
 ## Licencia
 
@@ -208,4 +289,4 @@ Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: novedades de la PILA (incapacida
 
 ## English
 
-Colombian social benefits, final settlement and monthly social security contributions for Java 17+, with no dependencies: cesantías (severance pay), their 12 % interest, prima de servicios (service bonus), vacation pay, compensation for dismissal without just cause (art. 64 of the Labor Code), monthly provisions, and the PILA contributions (health, pensions, solidarity fund, occupational risk, family compensation fund, ICBF, SENA) split between worker and employer. For contributions, start with `Contributions.builder(monthlySalary, YearMonth)`. Days are counted with 30-day months; the minimum wage and transport allowance of 2018 to 2026 are included. Start with `Settlement.builder(hireDate, endDate, monthlySalary)`; each item explains its formula.
+Colombian social benefits, final settlement and monthly social security contributions for Java 17+, with no dependencies: cesantías (severance pay), their 12 % interest, prima de servicios (service bonus), vacation pay, compensation for dismissal without just cause (art. 64 of the Labor Code), monthly provisions, and the PILA contributions (health, pensions, solidarity fund, occupational risk, family compensation fund, ICBF, SENA) split between worker and employer. For contributions, start with `Contributions.builder(monthlySalary, YearMonth)`. For the income tax withheld from wages (procedure 1, art. 383 ET table, UVT of 2023 to 2026), use `Withholding.builder(laborPayments, YearMonth)`. Days are counted with 30-day months; the minimum wage and transport allowance of 2018 to 2026 are included. Start with `Settlement.builder(hireDate, endDate, monthlySalary)`; each item explains its formula.

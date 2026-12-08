@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- `Withholding`: retención en la fuente por salarios con el procedimiento 1. Depura la base en el orden del art. 388 del Estatuto Tributario: ingresos no constitutivos (aportes obligatorios y voluntarios al RAIS), deducciones del art. 387 (dependientes, medicina prepagada, intereses de vivienda), pensiones voluntarias y AFC, renta exenta del 25 % y límite general. Luego aplica la tabla del art. 383.
+- Cada tope en UVT con su norma, y la UVT de 2023 a 2026 con su resolución de la DIAN (`Withholding.uvt(año)`).
+- Los topes anuales (790, 1.340, 2.500 y 3.800 UVT) van por doceavas partes por defecto, o como cupo anual con `yearToDate(...)`.
+- Aplica el límite de 1.340 UVT del Decreto 2231 de 2023. Con `fortyPercentLimitOnly()` aplica solo el 40 %, como lee la DIAN el art. 388.
+- `contributions(aportes)` toma los aportes del trabajador de un resultado de `Contributions`.
+- Redondea la retención al peso más cercano (Decreto 2026 de 1983) sin redondeos intermedios.
+
 ## 0.2.0
 
 - `Contributions`: aportes mensuales a seguridad social y parafiscales de un trabajador, como van en la PILA. Salud, pensión, Fondo de Solidaridad Pensional (subcuentas de solidaridad y subsistencia, de 1 % a 2 %), riesgos laborales por clase, caja de compensación, ICBF y SENA. Separa lo que paga el trabajador de lo que paga el empleador.

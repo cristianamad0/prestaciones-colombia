@@ -6,11 +6,11 @@
 
   <groupId>io.github.cristianamad0</groupId>
   <artifactId>prestaciones-colombia</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
   <packaging>jar</packaging>
 
   <name>prestaciones-colombia</name>
-  <description>Colombian social benefits and final settlement: cesantías, interest, prima, vacations and dismissal compensation (art. 64 CST), with 360-day counting and yearly minimum wage and transport allowance. No dependencies.</description>
+  <description>Colombian social benefits and final settlement (cesantías, interest, prima, vacations, dismissal compensation), monthly PILA contributions and income tax withheld from wages (procedure 1), with 360-day counting, yearly minimum wage and UVT. No dependencies.</description>
   <url>https://github.com/cristianamad0/prestaciones-colombia</url>
   <inceptionYear>2026</inceptionYear>
 
