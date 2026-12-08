@@ -1,6 +1,6 @@
 # prestaciones-colombia
 
-> Java 17+ library, no dependencies. Colombian social benefits and final settlement ("liquidación"): cesantías, interest on cesantías, prima de servicios, vacation pay, dismissal compensation (art. 64 CST), monthly provisions, and monthly social security and payroll contributions (PILA). Maven: `io.github.cristianamad0:prestaciones-colombia:0.2.0`. Package `io.github.cristianamad0.prestaciones`. Amounts are `BigDecimal` with at most two decimals; results are whole pesos rounded half up once per item.
+> Java 17+ library, no dependencies. Colombian social benefits and final settlement ("liquidación"): cesantías, interest on cesantías, prima de servicios, vacation pay, dismissal compensation (art. 64 CST), monthly provisions, monthly social security and payroll contributions (PILA), and income tax withheld from wages (retención en la fuente, procedure 1). Maven: `io.github.cristianamad0:prestaciones-colombia:0.3.0`. Package `io.github.cristianamad0.prestaciones`. Amounts are `BigDecimal` with at most two decimals; results are whole pesos rounded half up once per item.
 
 ## API
 
@@ -14,6 +14,8 @@
 - `Contributions.builder(monthlySalary, YearMonth period)` → options: `days(1..30)`, `variablePay`, `nonSalaryPayments` (Ley 1393 40 % rule), `integralSalary()` (70 %), `riskClass(RiskClass.I..V)` / `occupationalRiskRate(percent)`, `exemptEmployer()` (art. 114-1 ET: no employer health 8.5 %, ICBF or SENA below 10 SMMLV), `pensioner()` (no pension or solidarity fund), `wageParameters`; then `calculate()`.
 - `Contributions` → `socialSecurityBase()` (IBC), `payrollBase()`, `exemptionApplied()`, `items()` (`Contribution`: subsystem, base, workerRate, employerRate, worker, employer, total, detail), `amount(Subsystem)`, `item(Subsystem)`, `worker()`, `employer()`, `total()`, `toString()` (Spanish table).
 - `Subsystem`: HEALTH, PENSION, SOLIDARITY_FUND, SUBSISTENCE_FUND, OCCUPATIONAL_RISK, FAMILY_COMPENSATION, ICBF, SENA. `RiskClass` I–V: 0.522, 1.044, 2.436, 4.350, 6.960 %.
+- `Withholding.builder(laborPayments, YearMonth period)` → options: `mandatoryContributions` / `contributions(Contributions)` (worker part), `voluntaryPensionContributions` (RAIS, non-taxable ≤ 25 % and 2,500 UVT/year), `housingInterest` (≤ 100 UVT/month), `dependent()` (10 % ≤ 32 UVT/month), `prepaidHealth` (≤ 16 UVT/month), `voluntarySavings` (FPV + AFC + AVC exempt ≤ 30 % and 3,800 UVT/year), `yearToDate(Withholding.YearToDate)` (annual quotas instead of 1/12 per month), `fortyPercentLimitOnly()` (skip the 1,340 UVT cap); then `calculate()`.
+- `Withholding` → `nonTaxableIncome()`, `netIncome()`, `deductions()`, `exemptSavings()`, `laborExemption()` (25 %, ≤ 790 UVT/year), `benefitsLimit()`, `limited()`, `benefits()`, `taxableBase()`, `taxableBaseUvt()`, `amount()` (rounded to the peso), `yearToDate()`, `toString()` (Spanish). `Withholding.uvt(year)`: 2023 42,412; 2024 47,065; 2025 49,799; 2026 52,374; other years → `IllegalArgumentException`.
 - `Days360.between(start, end)` → inclusive days with 30-day months (day 31 = 30; last day of February = 30). `Days360.overlap(...)`.
 - `WageParameters.of(year)` (2018–2026) → minimumWage, transportAllowance, `transportAllowanceLimit()` (2 SMMLV, inclusive), `tenMinimumWages()`, `integralSalaryMinimum()` (13 SMMLV). Unknown year → `IllegalArgumentException`; pass `new WageParameters(year, min, transport)`.
 
@@ -23,6 +25,7 @@
 - Unpaid leave days are subtracted from each period they overlap, once.
 - Integral salary: no cesantías, interest, prima or transport allowance.
 - Contributions: health 12.5 % (8.5 employer, 4 worker), pension 16 % (12/4), solidarity fund 1 % from 4 SMMLV (0.5 solidarity + 0.5 subsistence) and 1.2/1.4/1.6/1.8/2 % from 16/17/18/19/>20 SMMLV, paid by the worker; ARL by class, family fund 4 %, ICBF 3 %, SENA 2 %, paid by the employer. IBC: salary of the days + variable + non-salary above 40 % of total pay, floor 1 SMMLV × days / 30, cap 25 SMMLV; payroll base: salary paid, no 40 % rule, no cap. IBC rounded up to the peso, each PILA value up to the next 100; worker part rounded half up, employer pays the rest. Periods from April 2027 (Ley 2381 de 2024) are refused.
+- Withholding (procedure 1): base = payments − non-taxable − deductions − exempt; 25 % exempt computed last on what is left; deductions + exempt ≤ 40 % of net income (art. 388 ET) and ≤ 1,340 UVT/year (DUR 1.2.4.1.6 par. 3, Decreto 2231 de 2023); excess cut from the 25 % first. Table art. 383 ET: 0 to 95 UVT 0 %; >95–150 19 %; >150–360 28 % + 10; >360–640 33 % + 69; >640–945 35 % + 162; >945–2300 37 % + 268; >2300 39 % + 770 UVT. No intermediate rounding; amount rounded half up to the peso.
 
 ## Docs
 
