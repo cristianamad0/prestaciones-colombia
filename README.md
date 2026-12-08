@@ -277,6 +277,12 @@ Cada diciembre sale el decreto del año siguiente y una versión nueva de la lib
 - [festivos-colombia](https://github.com/cristianamad0/festivos-colombia): festivos y días hábiles.
 - [colombia-mcp](https://github.com/cristianamad0/colombia-mcp): estas mismas herramientas para asistentes de IA.
 
+## Seguridad
+
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cristianamad0/prestaciones-colombia/badge)](https://scorecard.dev/viewer/?uri=github.com/cristianamad0/prestaciones-colombia)
+
+Cada semana y en cada cambio a `main`, [OpenSSF Scorecard](https://scorecard.dev) revisa las prácticas de seguridad del repositorio: permisos de los workflows, acciones fijadas, dependencias al día y política de seguridad, entre otras. El detalle queda en la pestaña *Security* de GitHub.
+
 ## Contribuir
 
 Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: novedades de la PILA (incapacidades, licencias, vacaciones), retención en la fuente sobre la indemnización y por el procedimiento 2, cesantías del régimen retroactivo.
