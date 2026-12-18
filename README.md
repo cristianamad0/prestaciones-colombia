@@ -277,6 +277,23 @@ Cada diciembre sale el decreto del año siguiente y una versión nueva de la lib
 - [festivos-colombia](https://github.com/cristianamad0/festivos-colombia): festivos y días hábiles.
 - [colombia-mcp](https://github.com/cristianamad0/colombia-mcp): estas mismas herramientas para asistentes de IA.
 
+## Promesas y cómo se comprueban
+
+Solo aparece aquí lo que una prueba o el build revisa. Las pruebas de propiedades generan miles de casos al azar con una semilla fija, así que si una falla, el mensaje trae el caso y se repite igual.
+
+| Promesa | Cómo se comprueba |
+| --- | --- |
+| Cada mes completo vale 30 días (febrero también) y cada año 360 | `PropiedadesTest`, en meses y años al azar entre 2000 y 2039. |
+| Los días se suman al partir un periodo a fin de mes, y el cruce de dos periodos es simétrico y no supera a ninguno | `PropiedadesTest`, con periodos al azar. |
+| Un año da un salario de cesantías y el 12 % de intereses; 180 días, medio salario de prima; 720 días, un salario de vacaciones | `PropiedadesTest`, con 5.000 salarios al azar. |
+| Las cesantías por tramos suman lo mismo que juntas, y crecen con los días | `PropiedadesTest` (diferencia máxima de un peso por redondeo). |
+| El total de la liquidación es la suma de sus conceptos, y los aportes del trabajador y del empleador suman el total | `PropiedadesTest`, con fechas, salarios y despidos al azar en los años con salario mínimo conocido. |
+| Funciona en Java 17 y 21 | CI compila y corre todas las pruebas en ambas versiones en cada cambio. |
+| La cobertura no baja | JaCoCo mide líneas y ramas cubiertas; el build falla si quedan por debajo del piso fijado en `pom.xml`. La cifra de cada ejecución aparece en el resumen del job de CI. |
+| Los casos conocidos dan el resultado esperado | 62 pruebas de ejemplo con valores escritos a mano. |
+
+No cubren: las pruebas no reemplazan la revisión de un contador o abogado; ver Antes de usarlo en producción.
+
 ## Seguridad
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cristianamad0/prestaciones-colombia/badge)](https://scorecard.dev/viewer/?uri=github.com/cristianamad0/prestaciones-colombia)
@@ -298,3 +315,5 @@ Mira [CONTRIBUTING.md](CONTRIBUTING.md). Ideas: novedades de la PILA (incapacida
 ## English
 
 Colombian social benefits, final settlement and monthly social security contributions for Java 17+, with no dependencies: cesantías (severance pay), their 12 % interest, prima de servicios (service bonus), vacation pay, compensation for dismissal without just cause (art. 64 of the Labor Code), monthly provisions, and the PILA contributions (health, pensions, solidarity fund, occupational risk, family compensation fund, ICBF, SENA) split between worker and employer. For contributions, start with `Contributions.builder(monthlySalary, YearMonth)`. For the income tax withheld from wages (procedure 1, art. 383 ET table, UVT of 2023 to 2026), use `Withholding.builder(laborPayments, YearMonth)`. Days are counted with 30-day months; the minimum wage and transport allowance of 2018 to 2026 are included. Start with `Settlement.builder(hireDate, endDate, monthlySalary)`; each item explains its formula.
+
+What is tested: property-based tests over thousands of random inputs (fixed seed, so any failure can be replayed), plus example tests; CI on Java 17 and 21; a JaCoCo line and branch coverage floor that fails the build if coverage drops. Details in the Spanish table above.

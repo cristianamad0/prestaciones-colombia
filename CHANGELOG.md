@@ -1,5 +1,9 @@
 # Changelog
 
+## Sin publicar
+
+- Pruebas de propiedades con miles de casos al azar y semilla fija, piso de cobertura que hace fallar el build si baja, y una tabla de promesas y cómo se comprueban en el README. No cambia el código publicado.
+
 ## 0.3.0
 
 - `Withholding`: retención en la fuente por salarios con el procedimiento 1. Depura la base en el orden del art. 388 del Estatuto Tributario: ingresos no constitutivos (aportes obligatorios y voluntarios al RAIS), deducciones del art. 387 (dependientes, medicina prepagada, intereses de vivienda), pensiones voluntarias y AFC, renta exenta del 25 % y límite general. Luego aplica la tabla del art. 383.
